@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My 2027 Planner</title>
+<meta name="claude:search" content="A personal 2027 digital planner with ten colorable habit trackers, monthly and weekly pages, reading, Quran, language study, duas, goals, savings and journal. Calm beige design with English menus and Arabic or English writing.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Markazi+Text:wght@500;600&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#F3EBDD;--card:#FAF8F2;--ink:#493B32;--mut:#88796C;--acc:#B49A82;--line:#E4D9CA;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Tajawal,sans-serif;padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+main{max-width:640px;margin:auto;padding:16px}h1,h2{font-family:'Markazi Text',serif;margin:8px 0;line-height:1.1}h1{font-size:2.2rem}h2{font-size:1.5rem;margin-top:20px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;overflow-wrap:anywhere}
+input,textarea,select{width:100%;font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:8px;padding:9px;margin:3px 0 8px;text-align:start}
+textarea{min-height:90px;resize:vertical}input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink);margin:0}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--acc);border-radius:8px;padding:7px 12px;min-height:40px;cursor:pointer}
+button.on{background:var(--ink);color:var(--card)}.r{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.g{flex:1;min-width:0}
+small,label{color:var(--mut);font-size:.85rem}.pre{white-space:pre-wrap}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;border:0;border-radius:0;padding:12px 0;font-size:.78rem;min-width:0}
+progress{width:100%;height:8px;accent-color:var(--acc)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}.cal button{padding:4px 0}.cal .imp{background:var(--acc)}
+table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:.7rem;text-align:center}td,th{border:1px solid var(--line);height:26px;background:var(--card);padding:0}td.sel{outline:3px solid var(--ink);outline-offset:-3px}
+.sw{width:40px;height:40px;padding:0}
+</style>
+<meta name="theme-color" content="#F3EBDD">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>
+if(!window.claude)window.claude={use:async()=>({save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}})};
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+navigator.storage?.persist?.();
+</script>
+</head>
+<body>
+<main id="m"><p>Opening your planner…</p></main>
+<nav id="n"></nav>
+<script>
+const $=s=>document.querySelector(s),E=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const MN='January February March April May June July August September October November December'.split(' '),WD='Monday Tuesday Wednesday Thursday Friday Saturday Sunday'.split(' ');
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>iso(new Date()),monday=s=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()-(d.getDay()+6)%7);return iso(d)};
+let S={t:{},h:{},ad:{},L:{}},db,dl,page='dash',sub={},month=new Date().getFullYear()==2027?new Date().getMonth():0,week=monday(today()<'2027-01-01'?'2027-01-04':today()),habit=0,cell,edit,q='',armed,timer,pending;
+const L=k=>S.L[k]||(S.L[k]=[]),T=k=>S.t[k]||'';
+function persist(){clearTimeout(timer);if(!db)return;const x=db.transaction('s','readwrite');x.objectStore('s').put(S,'data');x.onerror=x.onabort=()=>alertBar('Could not save. Export a backup now.')}
+function save(){clearTimeout(timer);timer=setTimeout(persist,250)}
+function alertBar(t){$('#m').insertAdjacentHTML('afterbegin','<div class=c role=alert>'+E(t)+'</div>')}
+
+// field: [key,label,type or options]
+const F={
+events:[['title','Event or appointment'],['date','Date','date'],['imp','Highlight',['No','Yes']]],
+tasks:[['title','Task'],['day','Day',WD]],
+mgoals:[['title','Monthly goal or achievement'],['kind','Type',['Goal','Achievement','Challenge']]],
+books:[['title','Book title'],['author','Author'],['status','Status',['Want to Read','Currently Reading','Completed','Paused']],['start','Started','date'],['end','Finished','date'],['progress','Progress %','number'],['rating','Rating',['—','1','2','3','4','5']],['fav','Favorite',['No','Yes']],['notes','Reflections and favorite quotes','area']],
+pods:[['title','Podcast name'],['ep','Episode title'],['date','Listening date','date'],['status','Status',['To listen','Listening','Listened']],['fav','Favorite',['No','Yes']],['ideas','Main ideas learned','area'],['notes','Personal notes','area']],
+quran:[['title','Surah name'],['pages','Pages read','number'],['read','Reading %','number'],['memo','Memorization %','number'],['rev','Revision %','number'],['notes','Quran notes','area']],
+lessons:[['title','Lesson'],['skill','Skill',['Lesson','Grammar','Listening','Reading','Writing','Speaking']],['date','Date','date'],['notes','Notes','area']],
+vocab:[['title','New word'],['tr','Translation'],['notes','Example','area']],
+duas:[['title','Dua','area'],['cat','Category',['For myself','For family','For the future','For success','For guidance','Other']],['fav','Favorite',['No','Yes']]],
+adhkar:[['title','Dhikr'],['type','Time',['Morning','Evening','Other']]],
+goals:[['title','Goal'],['cat','Category',['Personal Development','Education','Languages','Health & Fitness','Financial Goals','Reading','Faith & Spirituality','Career & Future']],['due','Deadline','date'],['pri','Priority',['High','Medium','Low']],['progress','Progress %','number']],
+dep:[['amount','Deposit amount','number'],['date','Date','date'],['title','Note']],
+notes:[['title','Title'],['cat','Category'],['date','Date','date'],['notes','Write','area']]};
+const CHECK=['tasks','mgoals','goals','lessons'];
+function field([k,l,t],v){const a=`data-f="${k}" aria-label="${l}"`;return `<label>${l}</label>`+(Array.isArray(t)?`<select ${a}>${t.map(o=>`<option${o==v?' selected':''}>${o}</option>`).join('')}</select>`:t=='area'?`<textarea dir=auto ${a}>${E(v)}</textarea>`:`<input dir=auto type="${t||'text'}" ${a} value="${E(v??(t=='date'?today():''))}">`)}
+// list(key, filter, preset values, searchable)
+function list(k,flt=()=>true,preset={},search){const all=L(k).filter(flt),key=k+JSON.stringify(preset);
+let h=search?`<input id=q dir=auto placeholder=Search value="${E(q)}">`:'';
+const form=x=>`<div class=c data-form="${k}" data-id="${x.id||''}" data-preset="${E(JSON.stringify(preset))}">${F[k].filter(f=>!(f[0] in preset)).map(f=>field(f,x[f[0]])).join('')}<button class=on data-a=ok>Save</button> <button data-a=cancel>Cancel</button></div>`;
+h+=edit==key?form({}):`<button data-a=add data-v="${E(key)}">Add</button>`;
+if(!all.length)h+='<p><small>Nothing here yet. Tap Add to start.</small></p>';
+all.slice().reverse().forEach(x=>{if(edit==x.id){h+=form(x);return}
+h+=`<div class="c item"><div class=r>${CHECK.includes(k)?`<input type=checkbox data-done="${k}:${x.id}" aria-label=Completed ${x.done?'checked':''}>`:''}<b class="g pre" dir=auto>${E(x.title||x.amount)}</b><button data-a=edit data-v="${x.id}">Edit</button><button data-a=del data-v="${k}:${x.id}">${armed==x.id?'Confirm delete':'Delete'}</button></div>${F[k].filter(f=>f[0]!='title'&&!(f[0] in preset)&&x[f[0]]&&x[f[0]]!='No'&&x[f[0]]!='—').map(f=>`<div dir=auto class=pre><small>${f[1]}: </small>${E(x[f[0]])}</div>`).join('')}</div>`});
+return h}
+const write=(k,l)=>`<label>${l}</label><textarea dir=auto data-t="${k}" aria-label="${l}">${E(T(k))}</textarea>`;
+const tabs=(n,o)=>{sub[n]=sub[n]||o[0];return `<div class=r>${o.map(x=>`<button class="${sub[n]==x?'on':''}" data-a=tab data-v="${n}:${x}">${x}</button>`).join('')}</div>`};
+const bar=(l,a,b)=>`<div class=c><div class=r><span class=g>${l}</span><small>${a} / ${b}</small></div><progress max="${b||1}" value="${a}"></progress></div>`;
+const done=(k,f=()=>true)=>[L(k).filter(f).filter(x=>x.done).length,L(k).filter(f).length];
+const saved=()=>L('dep').reduce((s,x)=>s+(+x.amount||0),0);
+const avg=(k,p)=>Math.round(L(k).reduce((s,x)=>s+(+x[p]||0),0)/(L(k).length||1));
+const mkey=()=>'2027-'+String(month+1).padStart(2,'0');
+const inMonth=x=>x.week?x.week.startsWith(mkey()):x.month==mkey();
+const weekPick=()=>`<label>Week starting Monday</label><input type=date id=week value="${week}">`;
+function stats(){const n=Object.keys(S.h).length,b=L('books');return bar('Habit cells colored',n,3650)+bar('Weekly tasks done',...done('tasks'))+bar('Monthly goals done',...done('mgoals',x=>x.kind=='Goal'))+bar('Annual goals done',...done('goals'))+bar('Books completed',b.filter(x=>x.status=='Completed').length,b.length)+bar('Episodes listened',L('pods').filter(x=>x.status=='Listened').length,L('pods').length)+['Turkish','English'].map(l=>bar(l+' lessons done',...done('lessons',x=>x.lang==l))).join('')+bar('Quran memorization %',avg('quran','memo'),100)+bar('Savings',saved(),+T('target')||0)}
+
+const P={
+dash(){const d=Math.max(0,Math.ceil((new Date('2028-01-01T00:00')-new Date())/864e5));return `<h1>Welcome to your year</h1><p>${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}<br><small>${d} days until the end of 2027</small></p>${write('quote','My motivational quote')}${write('pri:'+week,'Priorities, week of '+week)}<h2>Upcoming events</h2>${L('events').filter(x=>x.date>=today()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,4).map(x=>`<div class=c dir=auto>${E(x.date)} : ${E(x.title)}</div>`).join('')||'<small>Add events in a month’s calendar.</small>'}<h2>Progress</h2>${bar('Habit cells colored',Object.keys(S.h).length,3650)+bar('Monthly goals',...done('mgoals',x=>x.kind=='Goal'))}<h2>All sections</h2>${menu()}`},
+habits(){const col='Pink:#EFA7BC Red:#C9483F Orange:#E8924A Yellow:#EFD35B Green:#7BA36B Turquoise:#4FB3AE Black:#222 Gray:#888 Light_gray:#D3D3D3 White:#fff Brown:#8A5F42'.split(' ').map(x=>x.split(':'));
+let h=`<h1>Habit tracker</h1><select id=habit aria-label=Table>${[...Array(10)].map((_,i)=>`<option value=${i} ${i==habit?'selected':''}>Table ${i+1} ${E(T('habit'+i))}</option>`).join('')}</select><input dir=auto data-t="habit${habit}" placeholder="Name this habit" value="${E(T('habit'+habit))}"><p><small>Tap a day, then a color.</small></p><div class=r>${col.map(([n,c])=>`<button class=sw style="background:${c}" data-a=color data-v="${c}" aria-label="${n.replace('_',' ')}" title="${n.replace('_',' ')}"></button>`).join('')}<button data-a=color data-v="">Remove</button></div><table><tr><th>Day${MN.map(m=>'<th>'+m.slice(0,3)).join('')}`;
+for(let d=1;d<=31;d++){h+='<tr><th>'+d;MN.forEach((m,i)=>{const k=habit+'-'+i+'-'+d;h+=d>new Date(2027,i+1,0).getDate()?'<th>':`<td data-a=cell data-v="${k}" class="${cell==k?'sel':''}" style="background:${S.h[k]||''}" aria-label="${m} ${d}">`})}return h+'</table>'},
+months(){const k=mkey();let h=`<h1>${MN[month]} 2027</h1><select id=month aria-label=Month>${MN.map((m,i)=>`<option value=${i} ${i==month?'selected':''}>${m}</option>`).join('')}</select>`+tabs('m',['Calendar','Week','Review','Writing']);
+if(sub.m=='Calendar'){h+=`<div class="c cal">${WD.map(d=>`<small>${d.slice(0,3)}</small>`).join('')}${'<i></i>'.repeat((new Date(2027,month,1).getDay()+6)%7)}`;for(let d=1;d<=new Date(2027,month+1,0).getDate();d++){const x=k+'-'+String(d).padStart(2,'0'),e=L('events').filter(e=>e.date==x);h+=`<button data-a=day data-v=${x} class="${sub.day==x?'on':e.some(e=>e.imp=='Yes')?'imp':''}">${d}${e.length?'<br>•':'<br> '}</button>`}const day=sub.day?.startsWith(k)?sub.day:null;h+='</div>'+(day?`<h2>${day}</h2>`+list('events',x=>x.date==day,{date:day}):`<h2>Events this month</h2>`+list('events',x=>x.date?.startsWith(k)))}
+if(sub.m=='Week'){h+=weekPick()+write('pri:'+week,'Weekly priorities')+write('apt:'+week,'Important appointments')+write('wg:'+week,'Weekly goals')+WD.map(d=>`<h2>${d}</h2>${write(week+d,d+' plan')}${list('tasks',x=>x.week==week&&x.day==d,{week,day:d})}`).join('')+write('wn:'+week,'General notes')}
+if(sub.m=='Review'){const a=done('tasks',inMonth),g=done('mgoals',x=>inMonth(x)&&x.kind=='Goal'),n=a[1]+g[1];h+=bar(`Month progress ${n?Math.round((a[0]+g[0])/n*100):0}%`,a[0]+g[0],n)+`<small>${a[0]} weekly tasks completed (weeks starting this month)</small><h2>Goals, achievements, challenges</h2>`+list('mgoals',inMonth,{month:k})+write('well:'+k,'What went well?')+write('imp:'+k,'What needs improvement?')+write('cont:'+k,'What should continue next month?')}
+if(sub.m=='Writing')h+=write('free:'+k,'Thoughts, memories, ideas').replace('<textarea','<textarea style="min-height:55vh"');
+return h},
+library(){let h='<h1>Books, podcasts & Quran</h1>'+tabs('b',['Books','Podcasts','Quran']);return h+(sub.b=='Books'?list('books',undefined,{},1):sub.b=='Podcasts'?list('pods',undefined,{},1):write('qgoal','Daily reading goal')+write('qlog:'+today(),'Today’s reading, memorization and revision')+list('quran',undefined,{},1))},
+study(){let h='<h1>Language study</h1>'+tabs('l',['Turkish','English']);const l=sub.l;return h+bar('Lessons completed',...done('lessons',x=>x.lang==l))+write('sch:'+l,'Weekly study schedule')+'<h2>Lessons and practice</h2>'+list('lessons',x=>x.lang==l,{lang:l})+'<h2>Vocabulary</h2>'+list('vocab',x=>x.lang==l,{lang:l})+write('lr:'+l+week,'Weekly progress review')},
+duas(){let h='<h1>My duas</h1>'+tabs('d',['Duas','Adhkar']);if(sub.d=='Duas')return h+list('duas',undefined,{},1);const d=today(),c=S.ad[d]||{},a=L('adhkar');return h+bar('Today',a.filter(x=>c[x.id]).length,a.length)+a.map(x=>`<label class="c r"><input type=checkbox data-ad="${x.id}" ${c[x.id]?'checked':''}><span dir=auto class=g>${E(x.title)}</span><small>${E(x.type)}</small></label>`).join('')+'<h2>My adhkar list</h2>'+list('adhkar')},
+goals(){return '<h1>2027 goals</h1>'+bar('Completed',...done('goals'))+bar('Average progress %',avg('goals','progress'),100)+list('goals',undefined,{},1)},
+savings(){const t=+T('target')||0,s=saved(),c=E(T('cur')||'DZD');return `<h1>Savings</h1><label>Target</label><input type=number data-t=target value="${t||''}"><label>Currency</label><input data-t=cur value="${c}">${bar('Saved ('+c+')',s,t)}<p>Remaining: ${Math.max(0,t-s).toLocaleString('en')} ${c}</p><h2>History</h2>`+list('dep')},
+notes(){return '<h1>Notes & journal</h1>'+list('notes',undefined,{},1)},
+review(){return '<h1>Weekly review</h1>'+weekPick()+['What did I accomplish this week?','What did I learn?','What was difficult?','What could I improve?','What am I grateful for?','What are my priorities for next week?'].map((x,i)=>write(`rv:${week}:${i}`,x)).join('')},
+stats(){return '<h1>Statistics</h1>'+stats()},
+archive(){const w=[...new Set(Object.keys(S.t).filter(k=>k.startsWith('rv:')&&S.t[k]).map(k=>k.slice(3,13)))].sort().reverse(),btn=(a,v,l)=>`<button data-a=${a} data-v="${v}">${l}</button>`,items=(f,k)=>L(k).filter(f).map(x=>`<div class=c dir=auto>${E(x.title)}</div>`).join('')||'<small>None yet.</small>';return `<h1>Archive</h1><h2>Monthly plans</h2><div class=r>${MN.map((m,i)=>btn('gom',i,m.slice(0,3))).join('')}</div><h2>Weekly reviews</h2><div class=r>${w.map(x=>btn('gow',x,x)).join('')||'<small>None yet.</small>'}</div><h2>Completed goals</h2>${items(x=>x.done,'goals')}<h2>Finished books</h2>${items(x=>x.status=='Completed','books')}<h2>Notes and habits</h2><div class=r>${btn('go','notes','Notes')+btn('go','habits','Habit tables')}</div>`},
+backup(){return `<h1>Backup & restore</h1><p>Your data is saved in this browser only. Back it up often: clearing browser data erases it.</p>${dl?'<button class=on data-a=export>Download backup file</button> ':''}<button data-a=show>Show backup text</button><textarea id=bk placeholder="Backup text appears here. To restore, paste it here."></textarea><label>Or choose a backup file</label><input type=file id=file accept=".json,.txt"><button data-a=import>${armed=='imp'?'Confirm: replace all data':'Restore backup'}</button><p id=msg role=status></p>`}};
+const NAMES={dash:'Dashboard',habits:'Habit Tracker',months:'Monthly Planner',library:'Books, Podcasts & Quran',study:'Language Study',duas:'My Duas',goals:'Goals',savings:'Savings',notes:'Notes & Journal',review:'Weekly Review',stats:'Statistics',archive:'Archive',backup:'Backup'};
+const menu=()=>`<div class=r>${Object.entries(NAMES).map(([k,v])=>`<button data-a=go data-v=${k}>${v}</button>`).join('')}</div>`;
+function draw(){const y=scrollY;$('#m').innerHTML=page=='more'?'<h1>All sections</h1>'+menu():P[page]();
+$('#n').innerHTML=[['dash','Home'],['habits','Habits'],['months','Month'],['library','Library'],['study','Study'],['duas','Duas'],['more','More']].map(([k,v])=>`<button class="${page==k?'on':''}" data-a=go data-v=${k}>${v}</button>`).join('');scrollTo(0,y)}
+const go=p=>{page=p;edit=armed=null;q='';draw();scrollTo(0,0)};
+const filter=()=>document.querySelectorAll('.item').forEach(e=>e.hidden=!e.textContent.toLowerCase().includes(q.toLowerCase()));
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
+if(a!='del'&&a!='import')armed=null;
+if(a=='go')return go(v);if(a=='gom'){month=+v;return go('months')}if(a=='gow'){week=v;return go('review')}
+if(a=='tab'){const[n,x]=v.split(':');sub[n]=x;edit=null;q=''}
+if(a=='add')edit=v;if(a=='edit')edit=v;if(a=='cancel')edit=null;if(a=='day'){sub.day=v;edit=null}
+if(a=='cell')cell=v;
+if(a=='color'&&cell){v?S.h[cell]=v:delete S.h[cell];persist()}
+if(a=='ok'){const f=b.closest('[data-form]'),k=f.dataset.form,o=JSON.parse(f.dataset.preset);f.querySelectorAll('[data-f]').forEach(i=>o[i.dataset.f]=i.value);if(!(o.title||o.amount||'').trim())return f.querySelector('[data-f]').focus();const x=L(k).find(x=>x.id==f.dataset.id);x?Object.assign(x,o):L(k).push({id:Date.now().toString(36),...o});edit=null;persist()}
+if(a=='del'){const[k,id]=v.split(':');if(armed==id){S.L[k]=L(k).filter(x=>x.id!=id);armed=null;persist()}else armed=id}
+if(a=='show'){$('#bk').value=JSON.stringify(S);$('#bk').select();return}
+if(a=='export'){try{await dl.save({filename:'planner-backup-'+today()+'.json',data:JSON.stringify(S)});$('#msg').textContent='Backup saved.'}catch{$('#msg').textContent='Not saved. Use “Show backup text” and copy it.'}return}
+if(a=='import'){if(armed!='imp'){pending=$('#bk').value;try{const o=JSON.parse(pending);if(!o.t||!o.h||!o.L||!o.ad)throw 0}catch{$('#msg').textContent='That is not a valid planner backup.';return}armed='imp';b.textContent='Confirm: replace all data';return}S=JSON.parse(pending);armed=null;persist();return go('dash')}
+draw();if(q)filter()});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.t){S.t[t.dataset.t]=t.value;save()}if(t.id=='q'){q=t.value;filter()}});
+document.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
+if(t.id=='file'&&t.files[0]){$('#bk').value=await t.files[0].text();return}
+if(t.id=='month')month=+t.value;else if(t.id=='habit'){habit=+t.value;cell=null}else if(t.id=='week'&&t.value)week=monday(t.value);
+else if(d.done){const[k,id]=d.done.split(':');L(k).find(x=>x.id==id).done=t.checked;persist()}
+else if(d.ad){(S.ad[today()]||={})[d.ad]=t.checked;persist()}
+else if(d.t=='target'||d.t=='cur'){}else return;draw()});
+addEventListener('pagehide',persist);document.addEventListener('visibilitychange',()=>document.hidden&&persist());
+const req=(()=>{try{return indexedDB.open('planner2027',1)}catch{return null}})();
+const fail=()=>{draw();alertBar('Storage is unavailable here, so changes will not be kept.')};
+if(!req)fail();else{req.onupgradeneeded=()=>req.result.createObjectStore('s');req.onerror=fail;req.onsuccess=()=>{const r=req.result.transaction('s').objectStore('s').get('data');r.onsuccess=()=>{db=req.result;S=r.result||S;draw()};r.onerror=fail}}
+window.claude?.use('downloads').then(x=>{dl=x;if(x&&page=='backup'&&!$('#bk').value)draw()});
+</script>
+</body>
+</html>
